@@ -49,7 +49,7 @@ function status(s){$('[data-status]').textContent=s;}
 function sync(){
  for(let k of ['gap','radius']){$('[data-'+k+']').value=state[k];$('[data-'+k+'-label]').textContent=Number(state[k].toFixed(1))+'%';}
  $('[data-adaptive]').value=state.adaptive*100;$('[data-adaptive-label]').textContent=Math.round(state.adaptive*100)+'%';
- $('[data-complexity-label]').textContent=state.complexity;
+ $('[data-complexity]').value=state.complexity;$('[data-complexity-label]').textContent=state.complexity;
  for(let el of $$('[data-crop]'))el.setAttribute('aria-pressed',String(el.dataset.crop===state.crop));
  for(let el of $$('[data-tool]'))el.setAttribute('aria-pressed',String(el.dataset.tool===state.tool));
  for(let el of $$('[data-color]'))el.setAttribute('aria-pressed',String(el.dataset.color===state.color));

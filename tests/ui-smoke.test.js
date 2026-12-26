@@ -40,6 +40,7 @@ test('UI smoke: draw, erase, change crop, select variation, undo, generate',asyn
    await import('../src/app.js');run();
    const ed=el('[data-editor]'),res=el('[data-result]'),gallery=el('[data-gallery]');
    assert.equal(gallery.children.length,6);
+   assert.equal(String(el('[data-complexity-label]').textContent),'1');
    assert.equal(el('[data-lines]').textContent,'5 lines');
    const initial=res.innerHTML;
    el('[data-crop="circle"]').fire('click');assert.equal(el('[data-lines]').textContent,'5 lines');

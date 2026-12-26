@@ -1,7 +1,7 @@
 import {PI,SQ,v,sub,mul,dot,cross,mag,dist,unit,dir,angle,ad,od,key,frameHit,segDistance,exactContours,loopArea,makePlan,solve} from './geometry.js';
 
 export const axes=[0,PI/3,PI/2,2*PI/3],directions=[...axes,...axes.map(a=>a+PI)],families=['Junction','Cadence','Phase','Drift','Facet'];
-export const defaults=Object.freeze({crop:'square',tool:'draw',color:'red',reverse:false,frame:false,gap:6,radius:4.5,adaptive:.6,consistent:false,fine:false,guides:true,tangents:false,complexity:2});
+export const defaults=Object.freeze({crop:'square',tool:'draw',color:'red',reverse:false,frame:false,gap:6,radius:4.5,adaptive:.6,consistent:false,fine:false,guides:true,tangents:false,complexity:1});
 export const copyCuts=a=>a.map(([p,q])=>[v(p.x,p.y),v(q.x,q.y)]);
 export function original(){let c=v(0,0),m=v(-.5,0);return [[c,v(-1,0)],[c,frameHit(c,dir(-PI/3))],[c,frameHit(c,dir(PI/3))],[m,v(-.5,-1)],[m,v(-.5,1)]];}
 export function grid(fine=false){const n=fine?4:2,out=[];for(let j=-2*n;j<=2*n;j++)for(let i=-2*n;i<=2*n;i++){const p=v((i+j/2)/n,j*SQ/(2*n));if(Math.max(Math.abs(p.x),Math.abs(p.y))<1-1e-7)out.push(p);}return out;}
@@ -23,7 +23,7 @@ export function createGenerator(settings={},rng=Math.random){
  const state=settings;const pick=a=>a.length?a[Math.floor(rng()*a.length)]:undefined;
  const shuffle=xs=>xs.slice().sort(()=>rng()-.5); // restored v10 behavior
  function structure(kind,g){
- const pts=grid(state.fine),inside=pts.filter(p=>mag(p)<.75),c=pick(inside)||v(0,0),turn=pick([0,PI/3,2*PI/3,PI]),n=state.complexity??2;
+ const pts=grid(state.fine),inside=pts.filter(p=>mag(p)<.75),c=pick(inside)||v(0,0),turn=pick([0,PI/3,2*PI/3,PI]),n=state.complexity??1;
  const a=pick(axes),b=pick(axes.filter(t=>od(a,t)>1e-6)),pool=unique(pts.flatMap(p=>axes.map(t=>chord(p,t))));
  let es=[];
  if(kind==='Junction'){
@@ -54,7 +54,7 @@ export function createGenerator(settings={},rng=Math.random){
  }
  function quality(es,g,r){
  let score=0,ratios=[];
- const target=3+(state.complexity??2)*1.5;
+ const target=3+(state.complexity??1)*1.5;
  for(let mode of ['square','circle']){
    const loops=exactContours(es,g/50,mode),ps=loops.filter(p=>loopArea(p)>0),areas=ps.map(loopArea);
    if(areas.length<2||areas.length>15)return -40;
