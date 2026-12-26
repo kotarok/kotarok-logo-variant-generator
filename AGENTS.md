@@ -1,4 +1,4 @@
-# Geometry / Cadence — development instructions
+# kotarok-logo-variant-generator — development instructions
 
 ## Project goal
 A generative visual identity tool derived from Kotarok's own 大/K logo. Swiss, geometric, slightly technical. It is a working tool, not an exercise in rebuilding apps. Retain the user's visual choices.

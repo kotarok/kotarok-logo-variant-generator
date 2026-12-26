@@ -1,8 +1,8 @@
-# Geometry / Cadence
+# kotarok-logo-variant-generator
 
 Kotarok（小久保浩大郎）のパーソナルロゴに由来する、幾何学的なヴィジュアルアセット生成ツール。
 
-- **Demo**: https://kotarok.github.io/kotarok-geometry/
+- **Demo**: https://kotarok.github.io/kotarok-logo-variant-generator/
 
 ## 特徴
 

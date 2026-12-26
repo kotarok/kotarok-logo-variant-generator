@@ -12,4 +12,4 @@ http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':mime[extname(path)]||'application/octet-stream','Cache-Control':'no-store'});
   createReadStream(path).pipe(res);
  }catch{res.writeHead(404);res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('Geometry / Cadence: http://localhost:'+port));
+}).listen(port,'127.0.0.1',()=>console.log('kotarok-logo-variant-generator: http://localhost:'+port));
