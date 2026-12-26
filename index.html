@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometry / Cadence</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="kt-geometry">
+  <header class="kt-head">
+    <h1>Geometry / Cadence</h1>
+    <div class="kt-tools" role="group" aria-label="Crop">
+      <button data-crop="square" aria-pressed="true">Square</button>
+      <button data-crop="circle" aria-pressed="false">Circle</button>
+    </div>
+  </header>
+  <div class="kt-tools" role="group" aria-label="Drawing tools">
+    <button data-tool="draw" aria-pressed="true">Draw</button>
+    <button data-tool="through" aria-pressed="false">Through</button>
+    <button data-tool="erase" aria-pressed="false">Erase</button>
+    <button data-action="undo">Undo</button>
+    <button data-action="clear">Clear</button>
+    <button data-action="original">Original</button>
+  </div>
+  <div class="kt-stages">
+    <section class="kt-stage">
+      <div class="kt-stage-title"><span>Construction</span><span class="text-small text-muted" data-lines></span></div>
+      <svg class="kt-canvas kt-editor" data-editor viewBox="-1.13 -1.13 2.26 2.26" role="img" aria-label="Grid editor: drag between points to add cuts"></svg>
+    </section>
+    <section class="kt-stage">
+      <div class="kt-stage-title"><span>Result</span><span class="text-small text-muted" data-faces></span></div>
+      <svg class="kt-canvas" data-result viewBox="-1.13 -1.13 2.26 2.26" role="img" aria-label="Rounded resulting shapes"></svg>
+    </section>
+  </div>
+  <div class="kt-head">
+    <div class="kt-options">
+      <label class="form-check"><input type="checkbox" data-guides checked>Grid</label>
+      <div class="kt-tools" role="group" aria-label="Color">
+        <button data-color="red" aria-label="Red" aria-pressed="true"><span class="kt-color" style="background:#EF4036"></span></button>
+        <button data-color="black" aria-label="Black" aria-pressed="false"><span class="kt-color" style="background:#171717"></span></button>
+        <button data-color="reverse" aria-label="Reverse" aria-pressed="false"><span class="kt-color reverse"></span></button>
+      </div>
+    </div>
+    <div class="kt-tools"><label class="form-check"><input type="checkbox" data-tangents>Tangency</label><button data-action="copy">Copy SVG</button></div>
+  </div>
+  <div class="kt-params">
+    <label class="kt-field"><span class="kt-label">Gap <span data-gap-label>6%</span></span><input type="range" data-gap min="1" max="14" step=".5" value="6"></label>
+    <label class="kt-field"><span class="kt-label">Radius <span data-radius-label>4.5%</span></span><input type="range" data-radius min="0" max="12" step=".5" value="4.5"></label>
+    <label class="kt-field"><span class="kt-label">Angle influence <span data-adaptive-label>60%</span></span><input type="range" data-adaptive min="0" max="100" step="5" value="60"></label>
+  </div>
+  <div class="kt-options">
+    <label class="form-check"><input type="checkbox" data-consistent>Strict common radius scale</label>
+    <label class="form-check"><input type="checkbox" data-fine>Fine grid</label>
+    <span class="text-small text-muted" data-fit aria-live="polite"></span>
+  </div>
+  <hr>
+  <div class="kt-head">
+    <h2>Variations</h2>
+    <button class="primary" data-action="generate">Generate</button>
+  </div>
+  <div class="kt-params">
+    <label class="kt-field"><span>Grammar</span><select data-style><option value="mix">Mix</option><option>Junction</option><option>Cadence</option><option>Phase</option><option>Drift</option><option>Facet</option></select></label>
+    <label class="kt-field"><span class="kt-label">Complexity <span data-complexity-label>2</span></span><input type="range" min="0" max="3" step="1" value="2" data-complexity></label>
+    <div class="kt-field"><span>Vary</span><div class="kt-tools"><label class="form-check"><input type="checkbox" data-vary-gap>Gap</label><label class="form-check"><input type="checkbox" data-vary-radius>Radius</label></div></div>
+  </div>
+  <div class="kt-gallery" data-gallery></div>
+  <span class="text-small text-muted" data-status aria-live="polite"></span>
+</main>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
