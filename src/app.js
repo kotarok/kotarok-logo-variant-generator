@@ -18,6 +18,37 @@ function shape(mode,attrs='',s=1){return mode==='circle'?'<circle cx="0" cy="0" 
 function pathMarkup(out,fg){return out.paths.map(d=>'<path d="'+d+'" fill="'+fg+'" fill-rule="evenodd"/>').join('');}
 function clippedMarkup(out,fg,mode,id){return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse">'+shape(mode)+'</clipPath></defs><g clip-path="url(#'+id+')">'+pathMarkup(out,fg)+'</g>';}
 function strokeSeg(e,attrs=''){return '<line x1="'+fmt(e[0].x)+'" y1="'+fmt(e[0].y)+'" x2="'+fmt(e[1].x)+'" y2="'+fmt(e[1].y)+'" '+attrs+'/>';}
+function exportSvg(out,size=null){
+ const [fg,bg]=color(),dims=size?' width="'+size+'" height="'+size+'"':'';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2 2"'+dims+'>'+(state.frame?shape(state.crop,'fill="'+bg+'"'):'')+clippedMarkup(out,fg,state.crop,'kt-logo-clip')+'</svg>';
+}
+function exportName(label,ext){
+ const slug=String(label).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'logo';
+ return 'kotarok-'+slug+'-'+state.crop+'-'+state.color+(state.reverse?'-reverse':'')+(state.frame?'-frame':'')+'.'+ext;
+}
+function triggerDownload(blob,filename){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';root.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function downloadSvg(out,label='logo'){
+ triggerDownload(new Blob([exportSvg(out)],{type:'image/svg+xml;charset=utf-8'}),exportName(label,'svg'));
+ status('SVG downloaded');
+}
+function downloadPng(out,label='logo',size=1024){
+ const svgUrl=URL.createObjectURL(new Blob([exportSvg(out,size)],{type:'image/svg+xml;charset=utf-8'}));
+ const img=new Image();
+ img.onload=()=>{
+   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,size,size);
+   URL.revokeObjectURL(svgUrl);
+   const filename=exportName(label,'png');
+   if(canvas.toBlob){canvas.toBlob(b=>{if(b){triggerDownload(b,filename);status('PNG downloaded');}else status('PNG export failed');},'image/png');}
+   else{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=filename;a.style.display='none';root.appendChild(a);a.click();a.remove();status('PNG downloaded');}
+ };
+ img.onerror=()=>{URL.revokeObjectURL(svgUrl);status('PNG export failed');};
+ img.src=svgUrl;
+}
 function options(g=state.gap,r=state.radius){return {gap:g,radius:r,adaptive:state.adaptive,consistent:state.consistent,frame:state.frame};}
 function drawEditor(){
  const [fg,bg]=color(),dots=points(),hi=state.tool==='erase'&&hover?nearCut(hover):-1;
@@ -70,7 +101,14 @@ function drawGallery(){
    btn.innerHTML='<span class="kt-desc"><span>'+a.kind+'</span><span class="text-small">'+g+' / '+r+'%</span></span>';
    const select=()=>{save();cuts=copyCuts(a.cuts);state.gap=g;state.radius=r;state.selected=i;render(true);status('');};
    btn.addEventListener('click',select);svg.addEventListener('click',select);
-   tile.appendChild(svg);tile.appendChild(btn);gallery.appendChild(tile);
+   const actions=document.createElement('div');actions.className='kt-variant-actions';
+   const label=a.kind+'-'+(i+1);
+   const svgBtn=document.createElement('button');svgBtn.type='button';svgBtn.textContent='↓ SVG';svgBtn.setAttribute('aria-label','Download '+a.kind+' SVG');
+   svgBtn.addEventListener('click',()=>downloadSvg(out,label));
+   const pngBtn=document.createElement('button');pngBtn.type='button';pngBtn.textContent='↓ PNG';pngBtn.setAttribute('aria-label','Download '+a.kind+' PNG');
+   pngBtn.addEventListener('click',()=>downloadPng(out,label));
+   actions.appendChild(svgBtn);actions.appendChild(pngBtn);
+   tile.appendChild(svg);tile.appendChild(btn);tile.appendChild(actions);gallery.appendChild(tile);
  });
 }
 function generate(){
@@ -109,9 +147,10 @@ $('[data-action="undo"]').addEventListener('click',()=>{const h=history.pop();if
 $('[data-action="clear"]').addEventListener('click',()=>{save();cuts=[];state.selected=-1;render(true);});
 $('[data-action="generate"]').addEventListener('click',generate);
 $('[data-action="copy"]').addEventListener('click',async()=>{
- const [fg,bg]=color(),out=lastOutline||outline(cuts,state.crop,options());
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2 2">'+(state.frame?shape(state.crop,'fill="'+bg+'"'):'')+clippedMarkup(out,fg,state.crop,'kt-logo-clip')+'</svg>';
+ const out=lastOutline||outline(cuts,state.crop,options()),svg=exportSvg(out);
  try{await navigator.clipboard.writeText(svg);status('SVG copied');}
  catch(e){try{const field=document.createElement('textarea');field.value=svg;field.style.position='absolute';field.style.opacity='0';root.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();status(ok?'SVG copied':'Copy unavailable in this view');}catch(e){status('Copy unavailable in this view');}}
 });
+$('[data-action="download-svg"]').addEventListener('click',()=>downloadSvg(lastOutline||outline(cuts,state.crop,options()),'logo'));
+$('[data-action="download-png"]').addEventListener('click',()=>downloadPng(lastOutline||outline(cuts,state.crop,options()),'logo'));
 render();generate();

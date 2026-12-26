@@ -4,13 +4,15 @@ import {readFileSync} from 'node:fs';
 
 // Minimal DOM shim: validates event wiring, not browser layout or visual rendering.
 class Element {
- constructor(tag='div',attrs={}){this.tagName=tag.toUpperCase();this.attrs=attrs;this.dataset={};for(const [k,v] of Object.entries(attrs)){if(k.startsWith('data-'))this.dataset[k.slice(5)]=v;}this.children=[];this.listeners={};this.value=attrs.value??'';this.checked='checked' in attrs;this.disabled=false;this._inner='';}
+ constructor(tag='div',attrs={}){this.tagName=tag.toUpperCase();this.attrs=attrs;this.dataset={};for(const [k,v] of Object.entries(attrs)){if(k.startsWith('data-'))this.dataset[k.slice(5)]=v;}this.children=[];this.listeners={};this.value=attrs.value??'';this.checked='checked' in attrs;this.disabled=false;this.style={};this._inner='';}
  set innerHTML(v){this._inner=v;this.children=[];}
  get innerHTML(){return this._inner;}
  addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);}
  setAttribute(k,v){this.attrs[k]=String(v);}
  getAttribute(k){return this.attrs[k]??null;}
  appendChild(c){this.children.push(c);}
+ remove(){}
+ click(){this.clicked=true;}
  getBoundingClientRect(){return {left:0,top:0,width:400,height:400};}
  setPointerCapture(){}
  fire(name,extra={}){for(const fn of this.listeners[name]??[])fn({target:this,preventDefault(){},...extra});}
@@ -30,10 +32,18 @@ function mockElements(){
 }
 test('UI smoke: draw, erase, change crop, select variation, undo, generate',async()=>{
  const els=mockElements(),query=s=>{const m=s.match(/^\[([^=\]]+)(?:="([^"]+)")?\]$/);if(!m)throw Error('Unknown selector '+s);return els.filter(e=>m[1] in e.attrs&&(m[2]===undefined||e.attrs[m[1]]===m[2]));};
- const root={querySelector:s=>query(s)[0]??null,querySelectorAll:query};
+ const downloads=[],blobs=new Map();let blobSeq=0;
+ const root={querySelector:s=>query(s)[0]??null,querySelectorAll:query,appendChild(c){if(c.tagName==='A')downloads.push({download:c.download,href:c.href,blob:blobs.get(c.href)});}};
  const el=s=>{const e=query(s)[0];assert.ok(e,s);return e;};
- const queue=[],oldDoc=globalThis.document,oldTimer=globalThis.setTimeout;
- globalThis.document={getElementById:id=>id==='kt-geometry'?root:null,createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
+ const queue=[],oldDoc=globalThis.document,oldTimer=globalThis.setTimeout,oldImage=globalThis.Image,oldCreateUrl=URL.createObjectURL,oldRevokeUrl=URL.revokeObjectURL;
+ globalThis.document={getElementById:id=>id==='kt-geometry'?root:null,createElement:t=>{
+   const e=new Element(t);
+   if(t==='canvas'){e.getContext=()=>({drawImage(){}});e.toBlob=(cb,type)=>cb(new Blob(['png'],{type}));}
+   return e;
+ },createElementNS:(_,t)=>new Element(t)};
+ globalThis.Image=class{set src(v){this._src=v;this.onload?.();}};
+ URL.createObjectURL=b=>{const u='blob:test-'+(++blobSeq);blobs.set(u,b);return u;};
+ URL.revokeObjectURL=()=>{};
  globalThis.setTimeout=fn=>{queue.push(fn);return 0;};
  const run=()=>{while(queue.length)queue.shift()();};
  try{
@@ -85,5 +95,19 @@ test('UI smoke: draw, erase, change crop, select variation, undo, generate',asyn
    assert.ok(gallery.children.every(t=>t.children[0].innerHTML.includes('clipPath')&&t.children[1].innerHTML.includes('%')));
    gallery.children[0].children[1].fire('click');
    assert.equal(gallery.children[0].children[1].getAttribute('aria-pressed'),'true');
- }finally{globalThis.document=oldDoc;globalThis.setTimeout=oldTimer;}
+   el('[data-action="download-svg"]').fire('click');
+   assert.equal(downloads.at(-1).download,'kotarok-logo-square-red.svg');
+   assert.ok((await downloads.at(-1).blob.text()).startsWith('<svg xmlns="http://www.w3.org/2000/svg"'));
+   el('[data-action="download-png"]').fire('click');
+   assert.equal(downloads.at(-1).download,'kotarok-logo-square-red.png');
+   assert.equal(downloads.at(-1).blob.type,'image/png');
+   const variantActions=gallery.children[0].children[2];
+   assert.equal(variantActions.children.length,2);
+   variantActions.children[0].fire('click');
+   assert.match(downloads.at(-1).download,/^kotarok-[a-z]+-1-square-red\.svg$/);
+   assert.ok((await downloads.at(-1).blob.text()).includes('clipPath'));
+   variantActions.children[1].fire('click');
+   assert.match(downloads.at(-1).download,/^kotarok-[a-z]+-1-square-red\.png$/);
+   assert.equal(downloads.at(-1).blob.type,'image/png');
+ }finally{globalThis.document=oldDoc;globalThis.setTimeout=oldTimer;globalThis.Image=oldImage;URL.createObjectURL=oldCreateUrl;URL.revokeObjectURL=oldRevokeUrl;}
 });
