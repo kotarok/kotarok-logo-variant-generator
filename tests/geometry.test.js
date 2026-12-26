@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {v,outline,point,tangent,dot,dist,loopArea,pathFor,PI} from '../src/geometry.js';
-import {defaults,grid,normalEdge,aligned,patternKey,createGenerator,seededRandom,copyCuts} from '../src/generator.js';
+import {defaults,grid,normalEdge,aligned,patternKey,createGenerator,seededRandom,copyCuts,chord} from '../src/generator.js';
 import {cases} from './fixtures.js';
 import {decodePath} from './svg-geometry.js';
 const EPS=1e-7;
@@ -97,4 +97,54 @@ test('seeded generator replays a batch and preserves allowed angles',()=>{
      assert.ok(out.paths.length>0);verify(out,crop);
    }
  }
+});
+test('short boundary stub edge does not crush 60-degree corner rounding',()=>{
+ // Diagonal through (-0.5, 0) at 120 deg hits x=-1 at y=sqrt(3)/2; with 6% gap its
+ // capsule leaves a ~0.014 stub on x=-1 above (-1,1) that must not crush the 60-deg corner.
+ const cuts=[chord(v(-.5,0),PI/2),chord(v(0,0),PI/2),chord(v(.75,Math.sqrt(3)/4),PI/2),chord(v(-.5,0),2*PI/3)];
+ const expected60=defaults.radius/50*Math.pow(Math.tan(PI/6),defaults.adaptive);
+ for(const gap of [6,6.5]){
+   const out=outline(cuts,'square',{...defaults,gap});
+   verify(out,'square');
+   const bottomLeft=out.plans.find(p=>p.loop.some(e=>e.a.x<-.99||e.b.x<-.99)&&p.loop.some(e=>e.a.y>.99||e.b.y>.99));
+   assert.ok(bottomLeft,'bottom-left triangle face must exist');
+   const c60Index=bottomLeft.corners.findIndex(c=>Math.abs(c.theta-PI/3)<1e-4);
+   assert.ok(c60Index>=0,'subsumed 60-degree corner must be present');
+   close(bottomLeft.fillets[c60Index].r,expected60,'60-degree corner radius');
+   const arcs=decodePath(pathFor(bottomLeft)).filter(e=>e.type==='A');
+   assert.ok(arcs.some(a=>Math.abs(a.rx-expected60)<1e-6),'serialized SVG must include full 60-degree arc');
+ }
+});
+test('opposing 30-degree tips across diagonal gap match even with short boundary stub',()=>{
+ // Diagonal through (-0.75, -sqrt(3)/4) at 120 deg + vertical cut at x=-0.25 leaves a
+ // ~0.0434 stub on y=-1 at the right face top tip; both 30-deg tips must share the same radius.
+ const cuts=[chord(v(-.75,-Math.sqrt(3)/4),2*PI/3),chord(v(-.25,Math.sqrt(3)/4),PI/2)];
+ const expected30=defaults.radius/50*Math.pow(Math.tan(PI/12),defaults.adaptive);
+ for(const consistent of [false,true]){
+   const out=outline(cuts,'square',{...defaults,consistent});
+   verify(out,'square');
+   if(!consistent){
+     const thirtyRadii=out.plans.flatMap(p=>p.corners.flatMap((c,i)=>Math.abs(c.theta-PI/6)<1e-4?[p.fillets[i].r]:[]));
+     assert.equal(thirtyRadii.length,2,'both opposing 30-degree corners must exist');
+     close(thirtyRadii[0],expected30,'left 30-degree tip radius');
+     close(thirtyRadii[1],expected30,'right 30-degree tip radius');
+     for(const p of out.plans.filter(p=>p.corners.some(c=>Math.abs(c.theta-PI/6)<1e-4))){
+       const arcs=decodePath(pathFor(p)).filter(e=>e.type==='A');
+       assert.ok(arcs.some(a=>Math.abs(a.rx-expected30)<1e-6),'serialized SVG must include full 30-degree arc');
+     }
+   }
+ }
+});
+test('top-left 60-degree corner with short boundary stub rounds to full target radius',()=>{
+ const cuts=[chord(v(-.5,0),PI/3),chord(v(-.5,0),PI/2),chord(v(-.25,Math.sqrt(3)/4),PI/2),chord(v(0,0),PI/2)];
+ const expected60=defaults.radius/50*Math.pow(Math.tan(PI/6),defaults.adaptive);
+ const out=outline(cuts,'square',defaults);
+ verify(out,'square');
+ const topLeft=out.plans.find(p=>p.loop.some(e=>e.a.x<-.99||e.b.x<-.99)&&p.loop.some(e=>e.a.y<-.99||e.b.y<-.99));
+ assert.ok(topLeft,'top-left triangle face must exist');
+ const c60Index=topLeft.corners.findIndex(c=>Math.abs(c.theta-PI/3)<1e-4);
+ assert.ok(c60Index>=0,'subsumed 60-degree corner must be present');
+ close(topLeft.fillets[c60Index].r,expected60,'top-left 60-degree corner radius');
+ const arcs=decodePath(pathFor(topLeft)).filter(e=>e.type==='A');
+ assert.ok(arcs.some(a=>Math.abs(a.rx-expected60)<1e-6),'serialized SVG must include full 60-degree arc');
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed fillet collapse caused by short boundary/intersection stub edges (e.g. a 60° cut passing just shy of a square corner or another cut, leaving a tiny stub edge that crushed adjacent fillets even on large faces). Subsumed convex stub edges now resolve to a single exact tangent arc whenever that arc remains strictly inside the original contour, reverting safely if global/local scaling shrinks it.
+- Added regression tests covering crushed 60° boundary-corner stubs and mismatched opposing 30° tips across a diagonal gap, and verified visually in a real browser.
+
 ## 0.10.0-restored.1 — migration baseline
 
 - Recovered the conversational v8–v10 code into an independent web project; no exact previous file survived the workspace cleanup.
