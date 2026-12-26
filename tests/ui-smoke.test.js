@@ -54,6 +54,16 @@ test('UI smoke: draw, erase, change crop, select variation, undo, generate',asyn
    el('[data-tool="erase"]').fire('click');ed.fire('pointerdown',{button:0,clientX:px(.25),clientY:px(0)});ed.fire('pointerup',{clientX:px(.25),clientY:px(0)});
    assert.equal(el('[data-lines]').textContent,'0 lines');
    el('[data-action="original"]').fire('click');assert.equal(res.innerHTML,initial);
+   const rev=el('[data-reverse]');
+   assert.ok(res.innerHTML.includes('fill="#F5F3EF"')&&res.innerHTML.includes('fill="#EF4036"'));
+   rev.checked=true;rev.fire('change');
+   assert.ok(res.innerHTML.includes('rect x="-1" y="-1" width="2" height="2" fill="#EF4036"')&&res.innerHTML.includes('fill="#F5F3EF" fill-rule="evenodd"'));
+   assert.ok(gallery.children[0].children[0].innerHTML.includes('fill="#EF4036"'));
+   el('[data-color="black"]').fire('click');
+   assert.ok(res.innerHTML.includes('rect x="-1" y="-1" width="2" height="2" fill="#171717"')&&res.innerHTML.includes('fill="#F5F3EF" fill-rule="evenodd"'));
+   rev.checked=false;rev.fire('change');
+   assert.ok(res.innerHTML.includes('rect x="-1" y="-1" width="2" height="2" fill="#F5F3EF"')&&res.innerHTML.includes('fill="#171717" fill-rule="evenodd"'));
+   el('[data-color="red"]').fire('click');assert.equal(res.innerHTML,initial);
    el('[data-vary-gap]').checked=true;el('[data-vary-radius]').checked=true;
    el('[data-action="generate"]').fire('click');run();assert.equal(gallery.children.length,6);
    assert.ok(gallery.children.every(t=>t.children[0].innerHTML.includes('clipPath')&&t.children[1].innerHTML.includes('%')));

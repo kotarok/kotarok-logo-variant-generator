@@ -1,7 +1,7 @@
 import {PI,SQ,v,sub,mul,dot,cross,mag,dist,unit,dir,angle,ad,od,key,frameHit,segDistance,exactContours,loopArea,makePlan,solve} from './geometry.js';
 
 export const axes=[0,PI/3,PI/2,2*PI/3],directions=[...axes,...axes.map(a=>a+PI)],families=['Junction','Cadence','Phase','Drift','Facet'];
-export const defaults=Object.freeze({crop:'square',tool:'draw',color:'red',gap:6,radius:4.5,adaptive:.6,consistent:false,fine:false,guides:true,tangents:false,complexity:2});
+export const defaults=Object.freeze({crop:'square',tool:'draw',color:'red',reverse:false,gap:6,radius:4.5,adaptive:.6,consistent:false,fine:false,guides:true,tangents:false,complexity:2});
 export const copyCuts=a=>a.map(([p,q])=>[v(p.x,p.y),v(q.x,q.y)]);
 export function original(){let c=v(0,0),m=v(-.5,0);return [[c,v(-1,0)],[c,frameHit(c,dir(-PI/3))],[c,frameHit(c,dir(PI/3))],[m,v(-.5,-1)],[m,v(-.5,1)]];}
 export function grid(fine=false){const n=fine?4:2,out=[];for(let j=-2*n;j<=2*n;j++)for(let i=-2*n;i<=2*n;i++){const p=v((i+j/2)/n,j*SQ/(2*n));if(Math.max(Math.abs(p.x),Math.abs(p.y))<1-1e-7)out.push(p);}return out;}

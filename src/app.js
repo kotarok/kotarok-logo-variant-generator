@@ -13,7 +13,7 @@ function snap(p,base=null){let pts=points().filter(q=>!base||aligned(base,q));le
 function nearCut(p){let k=-1,d=.067;cuts.forEach((e,i)=>{let q=segDistance(p,...e);if(q<d){k=i;d=q;}});return k;}
 function eraseAt(p){const i=nearCut(p);if(i<0)return false;if(!drag.saved){save();drag.saved=true;}cuts.splice(i,1);state.selected=-1;return true;}
 function pointer(e){let r=ed.getBoundingClientRect();return v(-1.13+(e.clientX-r.left)/r.width*2.26,-1.13+(e.clientY-r.top)/r.height*2.26);}
-function color(){return state.color==='red'?['#EF4036','#F5F3EF']:state.color==='black'?['#171717','#F5F3EF']:['#F5F3EF','#171717'];}
+function color(){const c=state.color==='red'?'#EF4036':'#171717',w='#F5F3EF';return state.reverse?[w,c]:[c,w];}
 function shape(mode,attrs=''){return mode==='circle'?'<circle cx="0" cy="0" r="1" '+attrs+'/>':'<rect x="-1" y="-1" width="2" height="2" '+attrs+'/>';}
 function pathMarkup(out,fg){return out.paths.map(d=>'<path d="'+d+'" fill="'+fg+'" fill-rule="evenodd"/>').join('');}
 function clippedMarkup(out,fg,mode,id){return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse">'+shape(mode)+'</clipPath></defs><g clip-path="url(#'+id+')">'+pathMarkup(out,fg)+'</g>';}
@@ -101,7 +101,7 @@ for(let k of ['gap','radius','adaptive']){
  el.addEventListener('input',()=>{state[k]=+el.value/(k==='adaptive'?100:1);state.selected=-1;render();});
  el.addEventListener('change',()=>drawGallery());
 }
-for(let k of ['guides','fine','consistent','tangents'])$('[data-'+k+']').addEventListener('change',e=>{state[k]=e.target.checked;render(k==='consistent');});
+for(let k of ['guides','fine','consistent','tangents','reverse'])$('[data-'+k+']').addEventListener('change',e=>{state[k]=e.target.checked;render(k==='consistent'||k==='reverse');});
 $('[data-complexity]').addEventListener('input',e=>{state.complexity=+e.target.value;sync();});
 $('[data-action="original"]').addEventListener('click',()=>{save();cuts=original();state.gap=6;state.radius=4.5;state.selected=-1;render(true);});
 $('[data-action="undo"]').addEventListener('click',()=>{const h=history.pop();if(!h)return;cuts=h.cuts;state.gap=h.gap;state.radius=h.radius;state.adaptive=h.adaptive;state.selected=h.selected;render(true);});
