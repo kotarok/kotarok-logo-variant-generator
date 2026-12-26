@@ -102,10 +102,10 @@ function drawGallery(){
    const select=()=>{save();cuts=copyCuts(a.cuts);state.gap=g;state.radius=r;state.selected=i;render(true);status('');};
    btn.addEventListener('click',select);svg.addEventListener('click',select);
    const actions=document.createElement('div');actions.className='kt-variant-actions';
-   const label=a.kind+'-'+(i+1);
-   const svgBtn=document.createElement('button');svgBtn.type='button';svgBtn.textContent='↓ SVG';svgBtn.setAttribute('aria-label','Download '+a.kind+' SVG');
+   const label=a.kind+'-'+(i+1),dlIcon='<svg class="kt-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></svg>';
+   const svgBtn=document.createElement('button');svgBtn.type='button';svgBtn.className='kt-btn-icon';svgBtn.innerHTML=dlIcon+'SVG';svgBtn.setAttribute('aria-label','Download '+a.kind+' SVG');
    svgBtn.addEventListener('click',()=>downloadSvg(out,label));
-   const pngBtn=document.createElement('button');pngBtn.type='button';pngBtn.textContent='↓ PNG';pngBtn.setAttribute('aria-label','Download '+a.kind+' PNG');
+   const pngBtn=document.createElement('button');pngBtn.type='button';pngBtn.className='kt-btn-icon';pngBtn.innerHTML=dlIcon+'PNG';pngBtn.setAttribute('aria-label','Download '+a.kind+' PNG');
    pngBtn.addEventListener('click',()=>downloadPng(out,label));
    actions.appendChild(svgBtn);actions.appendChild(pngBtn);
    tile.appendChild(svg);tile.appendChild(btn);tile.appendChild(actions);gallery.appendChild(tile);
