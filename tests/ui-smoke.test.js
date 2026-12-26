@@ -64,6 +64,21 @@ test('UI smoke: draw, erase, change crop, select variation, undo, generate',asyn
    rev.checked=false;rev.fire('change');
    assert.ok(res.innerHTML.includes('rect x="-1" y="-1" width="2" height="2" fill="#F5F3EF"')&&res.innerHTML.includes('fill="#171717" fill-rule="evenodd"'));
    el('[data-color="red"]').fire('click');assert.equal(res.innerHTML,initial);
+   const frame=el('[data-frame]');
+   const copied=[];const oldNav=globalThis.navigator;
+   Object.defineProperty(globalThis,'navigator',{value:{clipboard:{writeText:async t=>{copied.push(t);}}},configurable:true});
+   try{
+     el('[data-action="copy"]').fire('click');
+     assert.ok(!copied.at(-1).includes('<rect x="-1" y="-1" width="2" height="2" fill='));
+     frame.checked=true;frame.fire('change');
+     assert.ok(ed.innerHTML.includes('width="1.76"'));
+     assert.ok(res.innerHTML.includes('0.88'));
+     rev.checked=true;rev.fire('change');
+     el('[data-action="copy"]').fire('click');
+     assert.ok(copied.at(-1).includes('<rect x="-1" y="-1" width="2" height="2" fill="#EF4036"/>'));
+     frame.checked=false;frame.fire('change');rev.checked=false;rev.fire('change');
+     assert.equal(res.innerHTML,initial);
+   }finally{Object.defineProperty(globalThis,'navigator',{value:oldNav,configurable:true});}
    el('[data-vary-gap]').checked=true;el('[data-vary-radius]').checked=true;
    el('[data-action="generate"]').fire('click');run();assert.equal(gallery.children.length,6);
    assert.ok(gallery.children.every(t=>t.children[0].innerHTML.includes('clipPath')&&t.children[1].innerHTML.includes('%')));

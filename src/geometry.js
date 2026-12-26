@@ -29,7 +29,7 @@ function coincident(a,b){return a.type===b.type&&(a.type==='A'?dist(a.c,b.c)<1e-
 function masterBoundary(p){return Math.abs(Math.max(Math.abs(p.x),Math.abs(p.y))-1)<1e-7;}
 export function frameHit(p,d){let ts=[];if(Math.abs(d.x)>E)ts.push(((d.x>0?1:-1)-p.x)/d.x);if(Math.abs(d.y)>E)ts.push(((d.y>0?1:-1)-p.y)/d.y);return add(p,mul(d,Math.max(0,Math.min(...ts.filter(t=>t>=-E)))));}
 function capsule(a,b,r){const u=unit(sub(b,a)),t=angle(u),n=mul(left(u),r);return [line(sub(a,n),sub(b,n)),arc(b,r,t-PI/2,PI),line(add(b,n),add(a,n)),arc(a,r,t+PI/2,PI)];}
-function cropEdges(mode){if(mode==='circle')return Array.from({length:4},(_,i)=>arc(v(0,0),1,i*PI/2,PI/2));const p=[v(-1,-1),v(1,-1),v(1,1),v(-1,1)];return p.map((a,i)=>line(a,p[(i+1)%4]));}
+function cropEdges(mode,s=1){if(mode==='circle')return Array.from({length:4},(_,i)=>arc(v(0,0),s,i*PI/2,PI/2));const p=[v(-s,-s),v(s,-s),v(s,s),v(-s,s)];return p.map((a,i)=>line(a,p[(i+1)%4]));}
 export function segDistance(p,a,b){const d=sub(b,a),t=clamp(dot(sub(p,a),d)/dot(d,d),0,1);return dist(p,mix(a,b,t));}
 function geometryKey(e){return [e.type,key(e.a),key(e.b),e.type==='A'?key(point(e,.5)):''].join(':');}
 function mergeLoop(es){
@@ -46,15 +46,15 @@ function mergeLoop(es){
 }
 export function loopArea(es){return es.reduce((s,e)=>s+(e.type==='L'?cross(e.a,e.b):cross(e.c,sub(e.b,e.a))+e.r*e.r*e.delta)/2,0);}
 export function loopLength(es){return es.reduce((s,e)=>s+length(e),0);}
-export function exactContours(cuts,gap,mode){
- const outer=cropEdges(mode);if(gap<1e-8||!cuts.length)return [mergeLoop(outer)];
+export function exactContours(cuts,gap,mode,inset=0){
+ const s=Math.max(1e-4,1-inset),outer=cropEdges(mode,s);if(gap<1e-8||!cuts.length)return [mergeLoop(outer)];
  const radius=gap/2,segments=cuts.filter(e=>dist(...e)>E).map(([a,b])=>{let d=unit(sub(b,a));return [masterBoundary(a)?add(a,mul(d,-2.5)):a,masterBoundary(b)?add(b,mul(d,2.5)):b];});
  const primitives=[...outer,...segments.flatMap(([a,b])=>capsule(a,b,radius))],ts=primitives.map(()=>[0,1]);
  for(let i=0;i<primitives.length;i++)for(let j=i+1;j<primitives.length;j++){
    const a=primitives[i],b=primitives[j],xs=coincident(a,b)?[a.a,a.b,b.a,b.b]:intersectSupport(a,b);
    for(const p of xs)if(on(a,p)&&on(b,p)){ts[i].push(clamp(parameter(a,p),0,1));ts[j].push(clamp(parameter(b,p),0,1));}
  }
- const solid=p=>(mode==='circle'?mag(p)<1:Math.max(Math.abs(p.x),Math.abs(p.y))<1)&&!segments.some(([a,b])=>segDistance(p,a,b)<radius);
+ const solid=p=>(mode==='circle'?mag(p)<s:Math.max(Math.abs(p.x),Math.abs(p.y))<s)&&!segments.some(([a,b])=>segDistance(p,a,b)<radius);
  const edges=[],out=new Map(),seen=new Set();
  for(let i=0;i<primitives.length;i++){
    const s=primitives[i],t=ts[i].sort((a,b)=>a-b).filter((a,j,ss)=>!j||a-ss[j-1]>1e-8);
@@ -220,8 +220,8 @@ function inLoop(p,es){
  }return count%2===1;
 }
 export function outline(paths,mode,o){
- const g=o.gap/50,r=o.radius/50,types=o.consistent?['square','circle']:[mode],maps={};
- for(let m of types)maps[m]=exactContours(paths,g,m).map(p=>makePlan(p,r,g,o.adaptive));
+ const g=o.gap/50,r=o.radius/50,inset=o.frame?g:0,types=o.consistent?['square','circle']:[mode],maps={};
+ for(let m of types)maps[m]=exactContours(paths,g,m,inset).map(p=>makePlan(p,r,g,o.adaptive));
  const fit=solve(types.flatMap(m=>maps[m]),o.consistent),plans=maps[mode],raw=p=>p.raw?p.raw.loop:p.loop,components=plans.filter(p=>loopArea(raw(p))>0).map(p=>({p,h:[]}));
  for(const hole of plans.filter(p=>loopArea(raw(p))<0)){const a=components.filter(c=>inLoop(raw(hole)[0].a,raw(c.p))).sort((a,b)=>loopArea(raw(a.p))-loopArea(raw(b.p)));if(a.length)a[0].h.push(hole);}
  return {paths:components.map(c=>[c.p,...c.h].map(pathFor).join(' ')),fit,plans,allPlans:types.flatMap(m=>maps[m])};

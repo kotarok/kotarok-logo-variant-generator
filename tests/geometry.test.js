@@ -148,3 +148,29 @@ test('top-left 60-degree corner with short boundary stub rounds to full target r
  const arcs=decodePath(pathFor(topLeft)).filter(e=>e.type==='A');
  assert.ok(arcs.some(a=>Math.abs(a.rx-expected60)<1e-6),'serialized SVG must include full 60-degree arc');
 });
+test('frame insets crop boundary by exact gap width in square and circle',()=>{
+ for(const fx of [cases[0],cases[1],cases[5],cases[8]]){
+   for(const crop of ['square','circle']){
+     for(const gap of [4,6,10,14]){
+       const limit=1-gap/50;
+       const out=outline(fx.cuts,crop,{...defaults,gap,frame:true});
+       verify(out,crop);
+       assert.ok(out.paths.length>0);
+       let maxM=0;
+       for(const d of out.paths)for(const s of decodePath(d))for(let j=0;j<=16;j++){
+         const [x,y]=s.at(j/16),m=crop==='circle'?Math.hypot(x,y):Math.max(Math.abs(x),Math.abs(y));
+         assert.ok(m<=limit+1e-5,'frame path exceeds inset crop: '+m+' > '+limit);
+         if(m>maxM)maxM=m;
+       }
+       assert.ok(Math.abs(maxM-limit)<1e-4,'framed shape must reach inset boundary '+limit+', got '+maxM);
+     }
+   }
+ }
+ // Right-angle horizontal cut with frame preserves full corner rounding on all 8 right angles.
+ const hOut=outline(cases[1].cuts,'square',{...defaults,frame:true});
+ assert.equal(hOut.paths.length,2);
+ for(const p of hOut.plans){
+   assert.equal(p.corners.length,4);
+   for(let j=0;j<4;j++)close(p.fillets[j].r,defaults.radius/50,'framed right-angle radius');
+ }
+});

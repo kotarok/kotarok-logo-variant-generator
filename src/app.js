@@ -14,15 +14,16 @@ function nearCut(p){let k=-1,d=.067;cuts.forEach((e,i)=>{let q=segDistance(p,...
 function eraseAt(p){const i=nearCut(p);if(i<0)return false;if(!drag.saved){save();drag.saved=true;}cuts.splice(i,1);state.selected=-1;return true;}
 function pointer(e){let r=ed.getBoundingClientRect();return v(-1.13+(e.clientX-r.left)/r.width*2.26,-1.13+(e.clientY-r.top)/r.height*2.26);}
 function color(){const c=state.color==='red'?'#EF4036':'#171717',w='#F5F3EF';return state.reverse?[w,c]:[c,w];}
-function shape(mode,attrs=''){return mode==='circle'?'<circle cx="0" cy="0" r="1" '+attrs+'/>':'<rect x="-1" y="-1" width="2" height="2" '+attrs+'/>';}
+function shape(mode,attrs='',s=1){return mode==='circle'?'<circle cx="0" cy="0" r="'+fmt(s)+'" '+attrs+'/>':'<rect x="'+fmt(-s)+'" y="'+fmt(-s)+'" width="'+fmt(2*s)+'" height="'+fmt(2*s)+'" '+attrs+'/>';}
 function pathMarkup(out,fg){return out.paths.map(d=>'<path d="'+d+'" fill="'+fg+'" fill-rule="evenodd"/>').join('');}
 function clippedMarkup(out,fg,mode,id){return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse">'+shape(mode)+'</clipPath></defs><g clip-path="url(#'+id+')">'+pathMarkup(out,fg)+'</g>';}
 function strokeSeg(e,attrs=''){return '<line x1="'+fmt(e[0].x)+'" y1="'+fmt(e[0].y)+'" x2="'+fmt(e[1].x)+'" y2="'+fmt(e[1].y)+'" '+attrs+'/>';}
-function options(g=state.gap,r=state.radius){return {gap:g,radius:r,adaptive:state.adaptive,consistent:state.consistent};}
+function options(g=state.gap,r=state.radius){return {gap:g,radius:r,adaptive:state.adaptive,consistent:state.consistent,frame:state.frame};}
 function drawEditor(){
  const [fg,bg]=color(),dots=points(),hi=state.tool==='erase'&&hover?nearCut(hover):-1;
  let s=shape('square','fill="'+bg+'" stroke="'+fg+'" stroke-opacity=".22" stroke-width=".006"');
  if(state.crop==='circle')s+=shape('circle','fill="none" stroke="'+fg+'" stroke-opacity=".6" stroke-width=".007" stroke-dasharray=".02 .016"');
+ if(state.frame)s+=shape(state.crop,'fill="none" stroke="'+fg+'" stroke-opacity=".4" stroke-width=".006" stroke-dasharray=".02 .016"',1-state.gap/50);
  if(state.guides){for(let a of axes.filter(a=>a!==PI/2))for(let p of dots.filter(p=>terminal(p,mul(dir(a),-1),dots)))s+=strokeSeg([frameHit(p,mul(dir(a),-1)),frameHit(p,dir(a))],'stroke="'+fg+'" stroke-opacity=".13" stroke-width=".003"');}
  for(let i=0;i<cuts.length;i++)s+=strokeSeg(cuts[i],'stroke="'+fg+'" stroke-opacity="'+(i===hi?'.30':'.80')+'" stroke-width="'+(i===hi?.025:.012)+'" stroke-linecap="round"');
  if(state.guides||drag)for(let p of dots)s+='<circle cx="'+fmt(p.x)+'" cy="'+fmt(p.y)+'" r="'+(p.x===0&&p.y===0?.015:.011)+'" fill="'+fg+'" opacity="'+(drag&&drag.start&&!aligned(drag.start,p)&&dist(drag.start,p)>1e-7?.22:.7)+'"/>';
@@ -101,15 +102,15 @@ for(let k of ['gap','radius','adaptive']){
  el.addEventListener('input',()=>{state[k]=+el.value/(k==='adaptive'?100:1);state.selected=-1;render();});
  el.addEventListener('change',()=>drawGallery());
 }
-for(let k of ['guides','fine','consistent','tangents','reverse'])$('[data-'+k+']').addEventListener('change',e=>{state[k]=e.target.checked;render(k==='consistent'||k==='reverse');});
+for(let k of ['guides','fine','consistent','tangents','reverse','frame'])$('[data-'+k+']').addEventListener('change',e=>{state[k]=e.target.checked;render(k==='consistent'||k==='reverse'||k==='frame');});
 $('[data-complexity]').addEventListener('input',e=>{state.complexity=+e.target.value;sync();});
 $('[data-action="original"]').addEventListener('click',()=>{save();cuts=original();state.gap=6;state.radius=4.5;state.selected=-1;render(true);});
 $('[data-action="undo"]').addEventListener('click',()=>{const h=history.pop();if(!h)return;cuts=h.cuts;state.gap=h.gap;state.radius=h.radius;state.adaptive=h.adaptive;state.selected=h.selected;render(true);});
 $('[data-action="clear"]').addEventListener('click',()=>{save();cuts=[];state.selected=-1;render(true);});
 $('[data-action="generate"]').addEventListener('click',generate);
 $('[data-action="copy"]').addEventListener('click',async()=>{
- const [fg]=color(),out=lastOutline||outline(cuts,state.crop,options());
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2 2">'+clippedMarkup(out,fg,state.crop,'kt-logo-clip')+'</svg>';
+ const [fg,bg]=color(),out=lastOutline||outline(cuts,state.crop,options());
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2 2">'+(state.frame?shape(state.crop,'fill="'+bg+'"'):'')+clippedMarkup(out,fg,state.crop,'kt-logo-clip')+'</svg>';
  try{await navigator.clipboard.writeText(svg);status('SVG copied');}
  catch(e){try{const field=document.createElement('textarea');field.value=svg;field.style.position='absolute';field.style.opacity='0';root.appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();status(ok?'SVG copied':'Copy unavailable in this view');}catch(e){status('Copy unavailable in this view');}}
 });
